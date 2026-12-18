@@ -1,0 +1,43 @@
+@host = http://localhost:5080
+
+### base64 + base64
+POST {{host}}/api/facematch/compare
+Content-Type: application/json
+
+{ "source": { "base64": "<BASE64_A>" }, "target": { "base64": "<BASE64_B>" } }
+
+### bucket + bucket
+POST {{host}}/api/facematch/compare
+Content-Type: application/json
+
+{
+  "source": { "bucketName": "leandro-facematch-dev", "imageKey": "fotosBase/12345678900.jpg" },
+  "target": { "bucketName": "leandro-facematch-dev", "imageKey": "fotosComparar/12345678900.jpg" }
+}
+
+### bucket (via documento) + base64 — fluxo atual do OcrService
+POST {{host}}/api/facematch/compare
+Content-Type: application/json
+
+{ "documento": "12345678900", "target": { "base64": "<BASE64_B>" } }
+
+### base64 sobe p/ S3 e gateway recebe só keys (modo S3 original)
+POST {{host}}/api/facematch/compare
+Content-Type: application/json
+
+{ "documento": "12345678900", "target": { "base64": "<BASE64_B>" }, "uploadBase64ToS3": true }
+
+### cadastrar selfie base
+PUT {{host}}/api/selfies/12345678900
+Content-Type: application/json
+
+{ "base64": "<BASE64_JPEG>", "overwrite": false }
+
+### existe? (usa cache)
+GET {{host}}/api/selfies/12345678900/exists
+
+### existe? (direto no S3)
+GET {{host}}/api/selfies/12345678900/exists?noCache=true
+
+### remover selfie base
+DELETE {{host}}/api/selfies/12345678900

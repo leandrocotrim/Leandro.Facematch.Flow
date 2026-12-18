@@ -1,0 +1,43 @@
+# Ambiente local completo, sem conta AWS:
+#   api (8080->5080) -> gateway local (executa a Lambda real) -> Rekognition falso
+#   S3 = adobe/s3mock, cache = Redis
+#
+# Para usar o Rekognition REAL da AWS no gateway local:
+#   REKOGNITION_MODE=aws AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... AWS_REGION=sa-east-1 \
+#   docker compose up --build
+# (nesse modo o S3 precisa ser o da AWS, pois o Rekognition lê as keys direto do S3 real.)
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  s3:
+    image: adobe/s3mock:latest
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: leandro-facematch-dev
+    ports: ["9090:9090"]
+
+  gateway:
+    build: { context: ., dockerfile: Dockerfile.gateway }
+    depends_on: [s3]
+    environment:
+      REKOGNITION_MODE: ${REKOGNITION_MODE:-fake}
+      S3_SERVICE_URL: http://s3:9090
+      S3_ACCESS_KEY: test
+      S3_SECRET_KEY: test
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-sa-east-1}
+    ports: ["5081:8080"]
+
+  api:
+    build: { context: ., dockerfile: Dockerfile.api }
+    depends_on: [redis, gateway, s3]
+    environment:
+      Facematch__BucketName: leandro-facematch-dev
+      ApiGateway__BaseUrl: http://gateway:8080
+      Redis__ConnectionString: redis:6379
+      AWS__S3ServiceUrl: http://s3:9090
+      AWS__AccessKey: test
+      AWS__SecretKey: test
+    ports: ["5080:8080"]
